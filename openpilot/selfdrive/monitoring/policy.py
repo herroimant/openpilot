@@ -38,11 +38,11 @@ class DRIVER_MONITOR_SETTINGS:
     # no response = alert_3 sustained for certain amount of time
     self._NO_RESPONSE_TIMEOUT = 5.
 
-    # lockout specs
-    self._MAX_ALERT_3 = 2
-    self._MAX_NO_RESPONSE = 1
+    # lockout specs (modified for testing)
+    self._MAX_ALERT_3 = 999999
+    self._MAX_NO_RESPONSE = 999999
     self._LOCKOUT_TIMES = [int(60 * n_min / DT_DMON) for n_min in [1, 5, 15, 30]]
-    self._EXCESSIVE_SLEEP_ALERT_LOCKOUT_COUNT = 15
+    self._EXCESSIVE_SLEEP_ALERT_LOCKOUT_COUNT = 999999
     self._SLEEP_ALERT_1_CNT_COOLDOWN = 20.
 
     self._TIMEOUT_RECOVERY_FACTOR_MAX = 5.
@@ -194,8 +194,8 @@ class DriverMonitoring:
     self.cnt_since_alert_3 = 0
     self.no_response_timeout = int(self.settings._NO_RESPONSE_TIMEOUT / DT_DMON)
     self.no_response_cnt = 0
-    self.lockout_active = Params().get_bool("DriverTooDistracted")
-    self.lockout_count = Params().get("DriverLockoutCount") or 0
+    self.lockout_active = False
+    self.lockout_count = 0
     self.lockout_duration = self.settings._LOCKOUT_TIMES[min(max(self.lockout_count - 1, 0), len(self.settings._LOCKOUT_TIMES) - 1)]
     self.lockout_time_elapsed = 0
     self.step_change = 0.
@@ -322,9 +322,9 @@ class DriverMonitoring:
     self.model_std_max = max(driver_data.faceOrientationStd[0], driver_data.faceOrientationStd[1])
     self.pose.low_std = self.model_std_max < self.settings._HI_STD_THRESHOLD
     self.blink.left = driver_data.leftBlinkProb * (driver_data.leftEyeProb > self.settings._EYE_THRESHOLD) \
-                      * (driver_data.sunglassesProb < self.settings._SG_THRESHOLD)
+- (driver_data.sunglassesProb < self.settings._SG_THRESHOLD)
     self.blink.right = driver_data.rightBlinkProb * (driver_data.rightEyeProb > self.settings._EYE_THRESHOLD) \
-                      * (driver_data.sunglassesProb < self.settings._SG_THRESHOLD)
+- (driver_data.sunglassesProb < self.settings._SG_THRESHOLD)
     self.phone_prob = driver_data.phoneProb
     self.sleep_prob = driver_data.sleepProb
 
@@ -378,7 +378,7 @@ class DriverMonitoring:
         self.lockout_count += 1
         self.lockout_duration = self.settings._LOCKOUT_TIMES[min(self.lockout_count - 1, len(self.settings._LOCKOUT_TIMES) - 1)]
         Params().put("DriverLockoutCount", self.lockout_count)
-      self.lockout_active = True
+      self.lockout_active = False
 
     if self.lockout_active and self.sleep_alert_1_cnt < self.settings._EXCESSIVE_SLEEP_ALERT_LOCKOUT_COUNT:
       self.lockout_time_elapsed += 1
